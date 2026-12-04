@@ -27,11 +27,12 @@ const Documento = z.object({
     combustivel: texto(),
     ano_fab: texto(),
     ano_mod: texto(),
-    motor: texto(),
-    potencia_cilindrada: texto(),
-    peso_bruto_total: texto(),
-    eixos: texto(),
-    lotacao: texto(),
+    // texto simples ("" quando não houver): a API aceita no máximo 16 campos que podem ser null
+    motor: z.string(),
+    potencia_cilindrada: z.string(),
+    peso_bruto_total: z.string(),
+    eixos: z.string(),
+    lotacao: z.string(),
   }),
   avisos: z.array(z.string()),
 });
@@ -40,7 +41,7 @@ const INSTRUCOES = `Você lê documentos brasileiros para o cadastro de uma loja
 
 O arquivo pode ser:
 - CNH (carteira de motorista, física ou digital): preencha "pessoa" com nome completo, CPF, número do documento de identidade (RG) com órgão emissor e UF se aparecerem, e data de nascimento. "veiculo" fica todo null.
-- CRLV / CRLV-e (documento do carro): preencha "veiculo" com placa, RENAVAM, chassi, marca/modelo/versão como está escrito, cor predominante, combustível, ano de fabricação e ano modelo. Copie também, exatamente como estão escritos, os campos MOTOR (número do motor), POTÊNCIA/CILINDRADA (ex.: "115CV/1496"), PESO BRUTO TOTAL, EIXOS e LOTAÇÃO; campo com asteriscos ou em branco fica null. Em "pessoa", coloque o NOME e o CPF/CNPJ do proprietário que aparecem no documento (rg e nascimento null).
+- CRLV / CRLV-e (documento do carro): preencha "veiculo" com placa, RENAVAM, chassi, marca/modelo/versão como está escrito, cor predominante, combustível, ano de fabricação e ano modelo. Copie também, exatamente como estão escritos, os campos MOTOR (número do motor), POTÊNCIA/CILINDRADA (ex.: "115CV/1496"), PESO BRUTO TOTAL, EIXOS e LOTAÇÃO; campo com asteriscos, em branco ou que não exista no documento fica "" (texto vazio). Em "pessoa", coloque o NOME e o CPF/CNPJ do proprietário que aparecem no documento (rg e nascimento null).
 - RG: preencha "pessoa".
 - Qualquer outra coisa: tipo_documento "outro" e campos null.
 
