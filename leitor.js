@@ -27,6 +27,11 @@ const Documento = z.object({
     combustivel: texto(),
     ano_fab: texto(),
     ano_mod: texto(),
+    motor: texto(),
+    potencia_cilindrada: texto(),
+    peso_bruto_total: texto(),
+    eixos: texto(),
+    lotacao: texto(),
   }),
   avisos: z.array(z.string()),
 });
@@ -35,7 +40,7 @@ const INSTRUCOES = `Você lê documentos brasileiros para o cadastro de uma loja
 
 O arquivo pode ser:
 - CNH (carteira de motorista, física ou digital): preencha "pessoa" com nome completo, CPF, número do documento de identidade (RG) com órgão emissor e UF se aparecerem, e data de nascimento. "veiculo" fica todo null.
-- CRLV / CRLV-e (documento do carro): preencha "veiculo" com placa, RENAVAM, chassi, marca/modelo/versão como está escrito, cor predominante, combustível, ano de fabricação e ano modelo. Em "pessoa", coloque o NOME e o CPF/CNPJ do proprietário que aparecem no documento (rg e nascimento null).
+- CRLV / CRLV-e (documento do carro): preencha "veiculo" com placa, RENAVAM, chassi, marca/modelo/versão como está escrito, cor predominante, combustível, ano de fabricação e ano modelo. Copie também, exatamente como estão escritos, os campos MOTOR (número do motor), POTÊNCIA/CILINDRADA (ex.: "115CV/1496"), PESO BRUTO TOTAL, EIXOS e LOTAÇÃO; campo com asteriscos ou em branco fica null. Em "pessoa", coloque o NOME e o CPF/CNPJ do proprietário que aparecem no documento (rg e nascimento null).
 - RG: preencha "pessoa".
 - Qualquer outra coisa: tipo_documento "outro" e campos null.
 
@@ -110,6 +115,26 @@ function paraAno(s) {
   return n >= 1950 && n <= 2100 ? n : null;
 }
 
+// MOTOR, POTÊNCIA/CILINDRADA ("115CV/1496"), PESO BRUTO TOTAL ("1.54" t), EIXOS e LOTAÇÃO ("05P") do CRLV.
+// Só entra o que faz sentido; asteriscos e valores fora do normal ficam de fora para o usuário preencher.
+function fichaDoCrlv(v) {
+  const f = {};
+  const motor = String(v.motor || '').toUpperCase().replace(/\s+/g, '');
+  if (/^[A-Z0-9][A-Z0-9.\-/]{3,20}$/.test(motor) && /\d/.test(motor)) f.motor = motor;
+  const pc = String(v.potencia_cilindrada || '').toUpperCase().replace(/\s+/g, '');
+  const pot = pc.match(/(\d{1,4})(?:[.,]\d+)?CV/) || pc.match(/^(\d{1,4})(?:[.,]\d+)?\//);
+  if (pot && Number(pot[1]) > 0) f.potencia = String(Number(pot[1]));
+  const cil = pc.match(/\/(\d{2,5})$/);
+  if (cil && Number(cil[1]) >= 49) f.cilindrada = String(Number(cil[1]));
+  const peso = Number(String(v.peso_bruto_total || '').replace(',', '.').replace(/[^\d.]/g, ''));
+  if (peso >= 0.1 && peso < 60) f.peso = String(peso).replace('.', ',');
+  const eixos = Number(String(v.eixos || '').replace(/\D/g, ''));
+  if (eixos >= 2 && eixos <= 9) f.eixos = String(eixos);
+  const lot = Number(String(v.lotacao || '').replace(/\D/g, ''));
+  if (lot >= 1 && lot <= 99) f.lotacao = String(lot);
+  return f;
+}
+
 // Arruma o formato e confere os dígitos verificadores, para avisar o que pode estar errado
 function normalizar(d) {
   const avisos = [...d.avisos];
@@ -131,12 +156,14 @@ function normalizar(d) {
     ano_fab: paraAno(v.ano_fab),
     ano_mod: paraAno(v.ano_mod),
   };
+  // Dados técnicos para a aba "Veículo Novo" da nota fiscal (nos nomes do formulário da nota)
+  const ficha = fichaDoCrlv(v);
   // CNPJ (14 dígitos) no CRLV de carro de empresa: não é CPF, não confere
   if (pessoa.cpf && pessoa.cpf.length === 11 && !cpfValido(pessoa.cpf)) avisos.push('O CPF lido não confere. Confira os números.');
   if (veiculo.renavam && !renavamValido(veiculo.renavam.padStart(11, '0'))) avisos.push('O RENAVAM lido não confere. Confira os números.');
   else if (veiculo.renavam) veiculo.renavam = veiculo.renavam.padStart(11, '0');
   if (veiculo.chassi && veiculo.chassi.length !== 17) avisos.push('O chassi deveria ter 17 caracteres. Confira.');
-  return { tipo: d.tipo_documento, pessoa, veiculo, avisos };
+  return { tipo: d.tipo_documento, pessoa, veiculo, ficha, avisos };
 }
 
 async function consultarImagem({ conteudo, tipoMime }, formato, instrucoes, pergunta, maxTokens = 8000) {
@@ -195,4 +222,4 @@ async function lerHodometro(arquivo) {
   return normalizarHodometro(await consultarImagem(arquivo, Hodometro, INSTRUCOES_HODOMETRO, 'Leia o hodômetro total nesta foto do painel. Não use TRIP, autonomia nem velocidade.', 1600));
 }
 
-module.exports = { lerDocumento, lerHodometro, lerChave, normalizar, normalizarHodometro };
+module.exports = { lerDocumento, lerHodometro, lerChave, normalizar, normalizarHodometro, fichaDoCrlv };

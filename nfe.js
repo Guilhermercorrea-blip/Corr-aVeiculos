@@ -183,6 +183,14 @@ function lerFicha(veiculoId) {
   try { return JSON.parse(linha?.ficha_nfe || '{}'); } catch { return {}; }
 }
 
+// Dados técnicos lidos do CRLV anexado ao carro (o mais recente que tenha alguma coisa)
+function fichaDoCrlvSalvo(veiculoId) {
+  for (const a of db.crlvsDoCarro(veiculoId)) {
+    try { const f = JSON.parse(a.ficha_lida || '{}'); if (Object.keys(f).length) return f; } catch { /* ignora */ }
+  }
+  return {};
+}
+
 // Dados técnicos do carro para o RENAVE: o que já foi salvo, senão um palpite pelo cadastro.
 function sugerirFicha(v, salvo = {}) {
   const t = semAcento(`${v.combustivel || ''}`).toUpperCase();
@@ -253,7 +261,10 @@ function sugestao(veiculoId, tipo) {
     numero: anterior?.numero || proximoNumero(),
     ncm: anterior?.ncm || sugerirNcm(d.veiculo),
     valor,
-    ficha: sugerirFicha(d.veiculo, lerFicha(veiculoId)),
+    // o que já foi salvo no carro vale mais que o lido do CRLV, que vale mais que o palpite
+    ficha: sugerirFicha(d.veiculo, { ...fichaDoCrlvSalvo(veiculoId), ...lerFicha(veiculoId) }),
+    // dados vindos só da leitura do CRLV (ainda não conferidos numa nota): a tela mostra aberto para conferir
+    fichaLidaDoCrlv: !lerFicha(veiculoId).motor && !!fichaDoCrlvSalvo(veiculoId).motor,
     calculo: tipo === 'venda' && valor ? calcularVenda(valor, d.veiculo.valor_compra) : null,
     // para a tela calcular os tributos enquanto o valor é digitado
     venda: tipo === 'venda' && d.venda ? { valorCompra: d.veiculo.valor_compra || 0, valorContrato: d.venda.valor_venda || 0, gastos: d.veiculo.total_gastos || 0 } : null,

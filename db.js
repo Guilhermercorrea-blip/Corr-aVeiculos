@@ -185,6 +185,8 @@ if (!colunasVeiculo.includes('proprietario_crv_id')) db.exec('ALTER TABLE veicul
 if (!colunasVeiculo.includes('valor_consignacao')) db.exec('ALTER TABLE veiculos ADD COLUMN valor_consignacao INTEGER');
 // Dados técnicos do CRLV para a nota de venda (RENAVE): motor, potência, cilindradas, peso... (JSON)
 if (!colunasVeiculo.includes('ficha_nfe')) db.exec('ALTER TABLE veiculos ADD COLUMN ficha_nfe TEXT');
+// Dados técnicos lidos do CRLV (motor, potência, cilindradas, peso, lotação) para pré-preencher a nota (JSON; '{}' = já lido, nada aproveitável)
+if (!db.prepare('PRAGMA table_info(anexos)').all().some(c => c.name === 'ficha_lida')) db.exec('ALTER TABLE anexos ADD COLUMN ficha_lida TEXT');
 if (!colunasVeiculo.includes('rascunho_repasse')) db.exec('ALTER TABLE veiculos ADD COLUMN rascunho_repasse TEXT');
 // Chave da nota de entrada que a devolução de consignação aponta
 if (!db.prepare('PRAGMA table_info(nfe_notas)').all().some(c => c.name === 'referencia')) db.exec('ALTER TABLE nfe_notas ADD COLUMN referencia TEXT');
@@ -358,6 +360,15 @@ function criarAnexo({ conteudo, tipoMime, nomeOriginal }) {
 
 function definirTipoAnexo(id, tipo) {
   atualizar('anexos', id, { tipo });
+}
+
+function guardarFichaAnexo(id, ficha) {
+  atualizar('anexos', id, { ficha_lida: JSON.stringify(ficha || {}) });
+}
+
+// CRLVs do carro: o mais recente primeiro (com ou sem a ficha já lida)
+function crlvsDoCarro(veiculoId) {
+  return db.prepare("SELECT id, ficha_lida FROM anexos WHERE veiculo_id = ? AND tipo = 'crlv' ORDER BY id DESC").all(veiculoId);
 }
 
 function obterAnexo(id) {
@@ -775,7 +786,7 @@ function restaurarPessoa(id) {
 
 module.exports = {
   conexao: db, CATEGORIAS_GASTO, erro,
-  criarAnexo, definirTipoAnexo, obterAnexo,
+  criarAnexo, definirTipoAnexo, obterAnexo, guardarFichaAnexo, crlvsDoCarro,
   criarCompra, listarVeiculos, obterVeiculo, atualizarVeiculo,
   adicionarGasto, removerGasto, registrarVenda, atualizarKmVenda, desfazerVenda, excluirVeiculo, marcarDevolvido, obterRascunhoRepasse, salvarRascunhoRepasse, criarEstoqueRapido,
   resumo, listarPessoas, obterPessoa, atualizarPessoa, excluirPessoa, restaurarPessoa, obterConfig, salvarConfig, descreverPagamento,

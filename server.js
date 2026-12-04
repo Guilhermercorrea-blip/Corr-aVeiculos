@@ -176,7 +176,7 @@ rota('GET', '/api/veiculos', (p, q) => db.listarVeiculos(q.get('status')));
 rota('GET', '/api/veiculos/:id', p => db.obterVeiculo(p.id));
 rota('PUT', '/api/veiculos/:id', (p, q, corpo) => db.atualizarVeiculo(p.id, corpo));
 // Nota fiscal de entrada de consignação: XML para importar no Emissor do Sebrae
-rota('GET', '/api/veiculos/:id/nfe/:tipo', p => nfe.sugestao(p.id, p.tipo));
+rota('GET', '/api/veiculos/:id/nfe/:tipo', async p => { await lerFichaDoCrlvAntigo(p.id); return nfe.sugestao(p.id, p.tipo); });
 rota('POST', '/api/veiculos/:id/nfe/:tipo', (p, q, corpo) => nfe.gerarNota(p.id, p.tipo, corpo));
 // Nota de serviço (comissão de banco) emitida direto na Receita. Só no computador da loja: pela internet nada disso funciona
 // Na nuvem, NFSE_REMOTO=1 libera a emissão para quem estiver logado (o certificado fica no servidor e a senha dele é digitada a cada nota)
@@ -315,6 +315,23 @@ async function lerHodometroEnviado(corpo) {
   }
 }
 
+// CRLV anexado antes de a leitura pegar motor, potência etc.: lê de novo uma vez (só se o carro ainda não tem a ficha salva)
+async function lerFichaDoCrlvAntigo(veiculoId) {
+  try {
+    const carro = db.conexao.prepare('SELECT placa, ficha_nfe FROM veiculos WHERE id = ?').get(veiculoId);
+    if (!carro || JSON.parse(carro.ficha_nfe || '{}').motor) return;
+    const crlvs = db.crlvsDoCarro(veiculoId);
+    if (!crlvs.length || crlvs.some(a => a.ficha_lida != null)) return;
+    const a = db.obterAnexo(crlvs[0].id);
+    const lido = await leitor.lerDocumento({ conteudo: fs.readFileSync(a.caminho), tipoMime: a.tipo_mime });
+    // só aproveita se o documento é mesmo deste carro
+    const mesmo = lido.tipo === 'crlv' && (!carro.placa || !lido.veiculo.placa || lido.veiculo.placa === carro.placa.replace(/[^A-Z0-9]/gi, '').toUpperCase());
+    db.guardarFichaAnexo(a.id, mesmo ? lido.ficha : {});
+  } catch (e) {
+    console.error('Releitura do CRLV para a nota:', e.message);
+  }
+}
+
 async function lerDocumentoEnviado(corpo) {
   const conteudo = Buffer.from(String(corpo.base64 || ''), 'base64');
   if (!conteudo.length) throw db.erro('Arquivo vazio');
@@ -323,6 +340,7 @@ async function lerDocumentoEnviado(corpo) {
   try {
     const lido = await leitor.lerDocumento({ conteudo, tipoMime: corpo.tipo_mime });
     db.definirTipoAnexo(anexo_id, lido.tipo);
+    if (lido.tipo === 'crlv') db.guardarFichaAnexo(anexo_id, lido.ficha);
     return { anexo_id, ...lido };
   } catch (e) {
     if (!e.status) console.error(e);
