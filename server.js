@@ -200,7 +200,10 @@ rota('GET', '/api/notas-mes', (p, q) => require('./notas-mes').listar(q.get('mes
 rota('GET', '/api/nfe-notas/:id/xml', p => nfeDireta.xmlDaNotaRegistrada(p.id));
 rota('GET', '/api/nfe-envios/:id/xml', (p, q, c, ctx) => { soNoComputadorDaLoja(ctx); return nfeDireta.xmlDoEnvio(p.id); });
 rota('GET', '/api/nfse/:id/xml', (p, q, c, ctx) => { soNoComputadorDaLoja(ctx); return nfseServico.xmlDaNota(Number(p.id)); });
-rota('POST', '/api/compras', (p, q, corpo) => db.criarCompra(corpo));
+rota('POST', '/api/compras', (p, q, corpo) => {
+  if (corpo?.veiculo?.km_entrada == null || String(corpo.veiculo.km_entrada).trim() === '') throw db.erro('Informe o km de entrada do carro');
+  return db.criarCompra(corpo);
+});
 rota('POST', '/api/estoque-rapido', (p, q, corpo) => db.criarEstoqueRapido(corpo.carros));
 rota('DELETE', '/api/veiculos/:id', p => db.excluirVeiculo(p.id));
 rota('GET', '/api/veiculos/:id/repasse', p => db.obterRascunhoRepasse(p.id));
@@ -212,7 +215,10 @@ rota('POST', '/api/placa/interpretar', (p, q, corpo) => placa.interpretar(corpo)
 rota('GET', '/api/placa/opcionais', () => placa.OPCIONAIS_PLACA);
 rota('POST', '/api/veiculos/:id/gastos', (p, q, corpo) => db.adicionarGasto(p.id, corpo));
 rota('DELETE', '/api/gastos/:id', p => db.removerGasto(p.id));
-rota('POST', '/api/veiculos/:id/venda', (p, q, corpo) => db.registrarVenda(p.id, corpo));
+rota('POST', '/api/veiculos/:id/venda', (p, q, corpo) => {
+  if (corpo?.troca && (corpo.troca.km_entrada == null || String(corpo.troca.km_entrada).trim() === '')) throw db.erro('Informe o km do carro da troca');
+  return db.registrarVenda(p.id, corpo);
+});
 rota('PUT', '/api/veiculos/:id/venda', (p, q, corpo) => db.atualizarKmVenda(p.id, corpo));
 rota('DELETE', '/api/veiculos/:id/venda', p => db.desfazerVenda(p.id));
 rota('GET', '/api/veiculos/:id/avaliacao', p => avaliacoes.obter(p.id));

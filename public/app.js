@@ -162,7 +162,8 @@ function blocoPessoa(prefixo, titulo, p = {}) {
   </fieldset>`;
 }
 
-function blocoVeiculo(prefixo, titulo, v = {}) {
+// kmObrig: km de entrada obrigatório (entrada de carro no estoque e carro da troca)
+function blocoVeiculo(prefixo, titulo, v = {}, kmObrig = false) {
   const comb = Object.fromEntries([['', '—'], ...COMBUSTIVEIS.map(c => [c, c])]);
   return `
   <fieldset>
@@ -176,7 +177,7 @@ function blocoVeiculo(prefixo, titulo, v = {}) {
       ${selecao('Combustível', `${prefixo}.combustivel`, comb, v.combustivel, 'c3')}
       ${campo('RENAVAM', `${prefixo}.renavam`, { valor: v.renavam, largura: 'c4', extra: 'inputmode="numeric"' })}
       ${campo('Chassi', `${prefixo}.chassi`, { valor: v.chassi, largura: 'c5', extra: 'style="text-transform:uppercase"' })}
-      ${campo('Km de entrada', `${prefixo}.km_entrada`, { valor: v.km_entrada, milhar: true, largura: 'c3' })}
+      ${campo('Km de entrada', `${prefixo}.km_entrada`, { valor: v.km_entrada, milhar: true, obrig: kmObrig, largura: 'c3' })}
     </div>
   </fieldset>`;
 }
@@ -786,7 +787,7 @@ async function telaEntrada(id) {
       <p><button type="button" class="secundario" id="copiar-end-crv">Copiar endereço e telefone de quem entrega o carro</button></p>
       ${blocoPessoa('proprietario_crv', 'Proprietário no CRV', atual?.proprietarioCrv || {})}
     </details>
-    ${blocoVeiculo('veiculo', 'Dados do carro', v)}
+    ${blocoVeiculo('veiculo', 'Dados do carro', v, !atual || atual.veiculo?.status === 'estoque')}
     <fieldset>
       <legend>Valores</legend>
       <div class="grade">
@@ -1689,7 +1690,7 @@ async function telaVenda(id) {
   ligarAnexos(form, 'venda');
   const blocoTroca = document.getElementById('bloco-troca');
   const blocoTrocaVeiculo = document.getElementById('bloco-troca-veiculo');
-  blocoTrocaVeiculo.innerHTML = `<fieldset id="fs-troca-veiculo" disabled>${blocoVeiculo('troca', 'Dados do carro da troca').replace(/^\s*<fieldset>|<\/fieldset>\s*$/g, '')}</fieldset>`;
+  blocoTrocaVeiculo.innerHTML = `<fieldset id="fs-troca-veiculo" disabled>${blocoVeiculo('troca', 'Dados do carro da troca', {}, true).replace(/^\s*<fieldset>|<\/fieldset>\s*$/g, '')}</fieldset>`;
 
   document.getElementById('tem-troca').addEventListener('change', e => {
     const sim = e.target.checked;
