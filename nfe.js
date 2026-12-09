@@ -376,14 +376,15 @@ async function gerarNota(veiculoId, tipo, dados = {}) {
   // Devolução de consignação sem os dados do CRLV (carro antigo, entrada feita no Emissor sem a aba "Veículo Novo"):
   // sai como as devoluções 1067-1069, com a mesma descrição e o mesmo código do item da nota de entrada.
   const fichaJunta = { ...lerFicha(veiculoId), ...(dados.ficha || {}) };
-  const semFicha = tipo === 'devolucao_consignacao' && !String(fichaJunta.motor || '').trim();
+  // Venda sem os dados do CRLV (carro fora do RENAVE): sai sem o grupo do veículo, com a descrição completa do carro no item
+  const semFicha = ['devolucao_consignacao', 'venda'].includes(tipo) && !String(fichaJunta.motor || '').trim();
   const ficha = semFicha ? null : validarFicha(fichaJunta, v);
   let itemEntrada = null;
   if (tipo === 'devolucao_consignacao') {
     const ent = db.conexao.prepare("SELECT xml_autorizado FROM nfe_notas WHERE veiculo_id = ? AND tipo = 'entrada_consignacao' AND xml_autorizado IS NOT NULL ORDER BY id DESC").get(veiculoId);
     try { if (ent) itemEntrada = require('./danfe').lerNota(ent.xml_autorizado).itens[0] || null; } catch { itemEntrada = null; }
   }
-  if (semFicha && !itemEntrada) throw db.erro('Informe o número do motor (está no CRLV). Sem os dados do CRLV, a devolução só sai igual à entrada quando o XML da nota de entrada está no carro.');
+  if (semFicha && tipo === 'devolucao_consignacao' && !itemEntrada) throw db.erro('Informe o número do motor (está no CRLV). Sem os dados do CRLV, a devolução só sai igual à entrada quando o XML da nota de entrada está no carro.');
   const codigoItem = semFicha && itemEntrada?.codigo ? campoTxt(itemEntrada.codigo, 60) : `S${veiculoId}`;
   const descricaoItem = semFicha && itemEntrada?.descricao ? campoTxt(itemEntrada.descricao, 120) : campoTxt(descricaoVeiculo(v), 120);
   let referencia = null;

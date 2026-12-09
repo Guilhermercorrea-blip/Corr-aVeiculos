@@ -89,7 +89,6 @@ test('gera a nota de venda no padrão da nota 1054 (com RENAVE)', async () => {
   assert.equal(s.ficha.combustivel, '16');
   assert.equal(s.ficha.cor, '10');
   assert.equal(s.ficha.cilindrada, '999');
-  await assert.rejects(nfe.gerarNota(id, 'venda', { numero: 1100, ncm: '87032100', valor: 2050000 }), /motor/);
 
   const ficha = { motor: 'CCN018448', potencia: '75', cilindrada: '999', peso: '1,48', lotacao: '5', combustivel: '16', tipo: '06', especie: '1', cor: '10', pintura: 'M' };
   const r = await nfe.gerarNota(id, 'venda', { ficha: FICHA, numero: 1100, ncm: '87032210', valor: 2050000, data: '2026-11-04T09:00', ficha });
@@ -143,4 +142,16 @@ test('devolução de consignação no padrão das notas 1067-1069 (aponta a chav
   const r2 = await nfe.gerarNota(id, 'devolucao_consignacao', { ficha: FICHA, numero: 1200, ncm: '87032100', valor: 3000000, referencia: outra.replace(/(\d{4})/g, '$1 ') });
   assert.ok(r2.conteudo.includes(`BA02|${outra}|`));
   await assert.rejects(nfe.gerarNota(id, 'devolucao_consignacao', { ficha: FICHA, numero: 1200, ncm: '87032100', valor: 3000000, referencia: outra.slice(0, 43) + '0' }), /chave de acesso/);
+});
+
+test('venda sem os dados do CRLV (fora do RENAVE) sai sem a aba Veículo Novo, com a descrição completa', async () => {
+  const classic = { marca_modelo: 'Chevrolet Classic LS', ano_fab: 2012, ano_mod: 2013, cor: 'Bege', placa: 'EGJ4C66', renavam: '00486219526', chassi: '9BGSU19F0DC108149', tipo_entrada: 'compra', valor_compra: 2085000 };
+  const id = db.criarCompra({ pessoa: { ...dono, cpf: '11144477735' }, veiculo: classic }).id;
+  db.registrarVenda(id, { pessoa: { ...dono, nome: 'Compradora Teste', cpf: '52998224725' }, venda: { valor_venda: 2100000, meios_pagamento: ['financiamento'], valor_financiado: 2100000, banco: 'Banco Pan', parcelas: 48, km_saida: 90000 } });
+  const r = await nfe.gerarNota(id, 'venda', { numero: 1120, ncm: '87032100', valor: 2100000, data: '2026-12-09T10:00', xml: true });
+  const l = r.conteudo.split('\r\n');
+  assert.ok(l.some(x => x.startsWith('I|S' + id + '|||CHEVROLET CLASSIC LS 2012/2013 BEGE PLACA EGJ4C66 RENAVAM 00486219526 CHASSI 9BGSU19F0DC108149|')));
+  assert.ok(!l.some(x => x.startsWith('J|')), 'não deveria ter a linha J (Veículo Novo)');
+  assert.ok(!r.xml.includes('<veicProd>'));
+  assert.ok(r.xml.includes('<tPag>18</tPag>'));
 });
