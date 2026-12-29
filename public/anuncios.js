@@ -109,7 +109,7 @@ function editor(p) {
             <div id="resumo-publicacao" class="aviso-publicacao"></div>
             <div class="previa-redes"><h3>Facebook e Instagram</h3><p class="nota-editor">Confira o texto com valor, endereço e os contatos das publicações.</p><button type="button" id="previa-redes" class="secundario">Prévia para Facebook e Instagram</button><div id="redes-postar" class="redes-postar"><p class="nota-editor">Verificando a conexão com as redes…</p></div></div>
             ${p.veiculo_id ? `<p class="nota-editor">Vinculado ao estoque. As alterações aqui valem apenas para o anúncio. <a href="/sistema#/carro/${p.veiculo_id}" target="_blank" rel="noopener">Abrir no sistema ↗</a></p>` : '<p class="nota-editor">Este cadastro é só para divulgação. Não cria uma compra, venda ou contrato.</p>'}
-            ${p.id ? `<div class="acoes acoes-situacao">${p.visivel ? `<a class="botao-link secundario" href="/carro/${p.id}" target="_blank" rel="noopener">Ver no site ↗</a><button type="button" id="retirar" class="perigo">Retirar do site</button>` : ''}${p.situacao !== 'vendido' ? '<button type="button" id="marcar-vendido" class="secundario">Marcar como vendido</button>' : ''}${p.situacao === 'vendido' ? '<button type="button" id="voltar-rascunho" class="secundario">Voltar para rascunho</button>' : ''}</div>` : ''}
+            ${p.id ? `<div class="acoes acoes-situacao">${p.visivel ? `<a class="botao-link secundario" href="/carro/${p.id}" target="_blank" rel="noopener">Ver no site ↗</a><button type="button" id="retirar" class="perigo">Retirar do site</button>` : ''}${p.situacao !== 'vendido' ? '<button type="button" id="marcar-vendido" class="secundario">Marcar como vendido</button>' : ''}${p.situacao === 'vendido' ? '<button type="button" id="voltar-rascunho" class="secundario">Voltar para rascunho</button>' : ''}${p.situacao !== 'vendido' ? '<button type="button" id="excluir-anuncio" class="perigo">Excluir anúncio</button>' : ''}</div>` : ''}
           </section>
           <div id="progresso-fotos" role="status" hidden></div>
         </div>
@@ -147,6 +147,7 @@ function editor(p) {
   $('aba-editar').onclick = () => alternarPrevia(false);
   $('aba-previa').onclick = () => alternarPrevia(true);
   $('retirar')?.addEventListener('click', retirar);
+  $('excluir-anuncio')?.addEventListener('click', excluirAnuncio);
   $('marcar-vendido')?.addEventListener('click', marcarVendido);
   $('vendido-topo')?.addEventListener('click', marcarVendido);
   $('voltar-rascunho')?.addEventListener('click', () => gravar('rascunho'));
@@ -438,6 +439,13 @@ async function retirar() {
   try {
     bloquear(true); const salvo = await api('POST', `/publicacoes/${atual.id}/retirar`, { revisao: atual.revisao });
     anuncios = anuncios.map(p => p.id === salvo.id ? salvo : p); alterado = false; bloquear(false); editor(salvo); aviso('Anúncio retirado do site e guardado como rascunho.');
+  } catch (e) { bloquear(false); aviso(e.message, true); }
+}
+async function excluirAnuncio() {
+  if (salvando || !await confirmarAcao(`Excluir o anúncio ${atual.titulo || ''}? Ele sai do site e do sistema, e as fotos enviadas para este anúncio são apagadas (não dá para desfazer).${atual.veiculo_id ? ' O carro continua no estoque com as fotos dele.' : ''} Postagens já feitas no Instagram e no Facebook não são apagadas.`, 'Excluir anúncio')) return;
+  try {
+    bloquear(true); const r = await api('POST', `/publicacoes/${atual.id}/excluir`, { revisao: atual.revisao });
+    anuncios = anuncios.filter(p => p.id !== r.id); alterado = false; bloquear(false); await fecharEditor(); aviso('Anúncio excluído.');
   } catch (e) { bloquear(false); aviso(e.message, true); }
 }
 async function escolherEstoque() {

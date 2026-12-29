@@ -310,6 +310,20 @@ function limparVendidos() {
   removerArquivos(caminhos);
   return vencidos.length;
 }
+// Excluir um anúncio que não foi vendido: some do site e do sistema junto com as fotos enviadas para ele.
+// As fotos do carro no estoque continuam no carro; postagens já feitas nas redes não são apagadas.
+function excluir(id, revisao) {
+  const atual = linha(id);
+  confereRevisao(atual, revisao);
+  if (atual.situacao === 'vendido') throw erro('Anúncio vendido sai sozinho do site depois de ' + DIAS_VENDIDO + ' dias');
+  let caminhos = [];
+  transacao(() => {
+    caminhos = apagarAnexos(fotosEnviadas(atual.id));
+    db.prepare('DELETE FROM publicacoes WHERE id = ?').run(atual.id);
+  });
+  removerArquivos(caminhos);
+  return { excluido: true, id: atual.id };
+}
 function publico(id) {
   const p = linha(id);
   if (!visivel(p)) throw erro('Anúncio não disponível', 404);
@@ -348,4 +362,4 @@ function retirarLegado(veiculoId) {
   if (p) salvar(p.id, { situacao: 'rascunho' }, { legado: true });
   return { ok: true };
 }
-module.exports = { marcarVendido, limparVendidos, DIAS_VENDIDO, criar, salvar, retirar, listar, obter, estoque, dadosEstoque, adicionarFoto, listarPublicos, publico, fotoPublica, listarLegado, salvarLegado, retirarLegado };
+module.exports = { excluir, marcarVendido, limparVendidos, DIAS_VENDIDO, criar, salvar, retirar, listar, obter, estoque, dadosEstoque, adicionarFoto, listarPublicos, publico, fotoPublica, listarLegado, salvarLegado, retirarLegado };

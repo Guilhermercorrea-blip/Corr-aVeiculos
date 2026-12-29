@@ -141,6 +141,7 @@ rota('GET', '/api/site/publicacoes/:id', p => publicacoes.obter(p.id));
 rota('POST', '/api/site/publicacoes', (p, q, corpo) => publicacoes.criar(corpo));
 rota('PUT', '/api/site/publicacoes/:id', (p, q, corpo) => publicacoes.salvar(p.id, corpo));
 rota('POST', '/api/site/publicacoes/:id/retirar', (p, q, corpo) => publicacoes.retirar(p.id, corpo.revisao));
+rota('POST', '/api/site/publicacoes/:id/excluir', (p, q, corpo) => publicacoes.excluir(p.id, corpo.revisao));
 rota('POST', '/api/site/publicacoes/:id/fotos', (p, q, corpo) => publicacoes.adicionarFoto(p.id, {
   conteudo: Buffer.from(String(corpo.base64 || ''), 'base64'), tipoMime: corpo.tipo_mime, nomeOriginal: corpo.nome,
 }));

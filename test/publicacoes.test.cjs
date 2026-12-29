@@ -55,9 +55,22 @@ async function main() {
   rejeita(() => p.publico(carro), 404);
   ok(p.publico(avulso.id).id === avulso.id, 'Venda no estoque não afeta anúncio independente');
   db.desfazerVenda(carro);
-  const carro2 = compra(), vinculado = p.criar({ veiculo_id: carro2 });
+  const carro2 = compra(); let vinculado = p.criar({ veiculo_id: carro2 });
   ok(vinculado.veiculo_id === carro2 && p.estoque().some(v => v.id === carro2 && v.anuncio_id === vinculado.id), 'Estoque traz dados e identifica anúncio existente');
   rejeita(() => p.criar({ veiculo_id: carro2 }), 409);
+  { // Excluir anúncio não vendido: apaga anúncio e fotos enviadas, mantém fotos do estoque e o carro
+    const fe = foto('foto_veiculo'); sql.prepare('UPDATE anexos SET veiculo_id = ? WHERE id = ?').run(carro2, fe);
+    const up = p.adicionarFoto(vinculado.id, { conteudo: imagem, tipoMime: 'image/jpeg', nomeOriginal: 'Upload.jpg' });
+    const arq = db.obterAnexo(up.id).caminho, pub = p.salvar(vinculado.id, { revisao: vinculado.revisao, situacao: 'publicado', fotos: [up.id, fe] });
+    rejeita(() => p.excluir(vinculado.id, vinculado.revisao), 409);
+    ok(p.excluir(vinculado.id, pub.revisao).excluido, 'Exclui anúncio publicado');
+    rejeita(() => p.obter(vinculado.id), 404); rejeita(() => p.publico(vinculado.id), 404);
+    ok(!sql.prepare('SELECT 1 FROM anexos WHERE id = ?').get(up.id) && !fs.existsSync(arq), 'Foto enviada ao anúncio é apagada');
+    ok(sql.prepare('SELECT 1 FROM anexos WHERE id = ?').get(fe) && sql.prepare("SELECT status FROM veiculos WHERE id = ?").get(carro2).status === 'estoque', 'Carro e fotos do estoque continuam');
+    const vend = p.criar({ marca_modelo: 'Vendido fictício' }); const v2 = p.salvar(vend.id, { revisao: vend.revisao, situacao: 'vendido' });
+    rejeita(() => p.excluir(vend.id, v2.revisao));
+    vinculado = p.criar({ veiculo_id: carro2 });
+  }
   rejeita(() => anuncios.salvarAnuncio(carro2, { titulo: 'Tela antiga', descricao: '', preco: null, publicado: false, destaque: false, fotos: [] }), 409);
   const privacidade = JSON.stringify(p.listarPublicos());
   for (const privado of ['52998224725', 'Fornecedor fictício', 'ABC1D23', 'DADO-PRIVADO', 'Observação financeira privada', chave, 'veiculo_id', 'revisao']) ok(!privacidade.includes(privado), 'Catálogo não contém dados privados');
@@ -72,7 +85,7 @@ async function main() {
   const base = 'http://127.0.0.1:' + port;
   let cookie = '';
   const req = (metodo, url, corpo, logado = true) => fetch(base + url, { method: metodo, redirect: 'manual', headers: { ...(logado ? { Cookie: cookie } : {}), ...(corpo !== undefined ? { 'Content-Type': 'application/json' } : {}) }, body: corpo !== undefined ? JSON.stringify(corpo) : undefined });
-  for (const [m, url, corpo] of [['GET', '/api/site/publicacoes'], ['POST', '/api/site/publicacoes', {}], ['PUT', '/api/site/publicacoes/1', {}], ['POST', '/api/site/publicacoes/1/fotos', {}], ['POST', '/api/site/publicacoes/1/retirar', {}], ['GET', '/api/site/estoque']]) ok((await req(m, url, corpo, false)).status === 401, 'Login obrigatório em ' + url);
+  for (const [m, url, corpo] of [['GET', '/api/site/publicacoes'], ['POST', '/api/site/publicacoes', {}], ['PUT', '/api/site/publicacoes/1', {}], ['POST', '/api/site/publicacoes/1/fotos', {}], ['POST', '/api/site/publicacoes/1/retirar', {}], ['POST', '/api/site/publicacoes/1/excluir', {}], ['GET', '/api/site/estoque']]) ok((await req(m, url, corpo, false)).status === 401, 'Login obrigatório em ' + url);
   ok((await req('POST','/api/site/redes/previa',{titulo:'Teste'},false)).status === 401,'Prévia de redes exige login');
   let r = await req('POST', '/api/login', { usuario: 'teste-publicacoes', senha: 'TesteLocal123' }, false); cookie = r.headers.get('set-cookie').split(';')[0];
   r = await req('POST','/api/site/redes/previa',{titulo:'Anúncio fictício',preco:5990050});
