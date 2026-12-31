@@ -33,7 +33,7 @@ function lista() {
   const busca = normal($('busca-anuncio').value.trim()), filtro = $('filtro-anuncios').value;
   const visiveis = anuncios.filter(p => normal(p.titulo + ' ' + p.marca_modelo).includes(busca) &&
     (filtro === 'todos' || filtro === 'publicados' && p.visivel && p.situacao !== 'vendido' || filtro === 'rascunhos' && p.situacao === 'rascunho' || filtro === 'vendidos' && (p.situacao === 'vendido' || p.veiculo_id && p.estado_estoque !== 'estoque')));
-  $('lista').innerHTML = visiveis.length ? visiveis.map(p => `<button class="item-anuncio" type="button" data-anuncio="${p.id}" aria-pressed="${atual?.id === p.id}">${p.fotos[0] ? `<img src="${p.fotos[0].url}" alt="" loading="lazy">` : ''}<span><strong>${esc(p.titulo)}</strong><small>${esc([p.ano_fab, p.ano_mod].filter(Boolean).join('/'))} · ${reais(p.preco)}</small><br><span class="tag-anuncio ${p.visivel ? 'no-ar' : ''}">${situacao(p)}</span></span></button>`).join('') : '<p class="suave pequeno">Nenhum anúncio encontrado. Use Novo anúncio ou traga um carro do estoque.</p>';
+  $('lista').innerHTML = visiveis.length ? visiveis.map(p => `<button class="item-anuncio" type="button" data-anuncio="${p.id}" aria-pressed="${atual?.id === p.id}">${p.fotos[0] ? `<img src="${p.fotos[0].url}" alt="" loading="lazy">` : ''}<span><strong>${esc(p.titulo)}</strong><small>${esc([p.ano_fab, p.ano_mod].filter(Boolean).join('/'))} · ${reais(p.preco)}</small><br><span class="tag-anuncio ${p.visivel ? 'no-ar' : ''}">${situacao(p)}</span>${tagsDivulgacao(p)}</span></button>`).join('') : '<p class="suave pequeno">Nenhum anúncio encontrado. Use Novo anúncio ou traga um carro do estoque.</p>';
   document.querySelectorAll('[data-anuncio]').forEach(b => { b.disabled = salvando; b.onclick = () => abrir(Number(b.dataset.anuncio)); });
 }
 async function podeTrocar() { return !salvando && (!alterado || await confirmarAcao('Há alterações e fotos não salvas. Deseja descartá-las?', 'Descartar alterações')); }
@@ -71,7 +71,7 @@ function editor(p) {
   const automatico = [p.marca_modelo, p.versao].filter(Boolean).join(' ');
   $('editor').innerHTML = `<div class="compositor">
     <aside class="compositor-painel">
-      <div class="compositor-topo"><div class="compositor-voltar"><button type="button" id="fechar-editor" class="secundario" aria-label="Voltar aos anúncios">←</button><a href="/" target="_blank" rel="noopener">Corrêa Veículos ↗</a></div><div class="compositor-titulo"><div><p class="suave pequeno">${p.veiculo_id ? 'Do estoque da loja' : 'Anúncio independente'}</p><h1>Veículo à venda</h1></div><button type="button" id="salvar-rascunho" class="secundario">${p.visivel || p.situacao === 'vendido' ? 'Salvar alterações' : 'Salvar rascunho'}</button></div>${p.id && p.situacao !== 'vendido' ? '<div class="topo-acoes-anuncio"><button type="button" id="vendido-topo" class="botao-vendido" title="Coloca o selo na capa, deixa só essa foto no site por 15 dias e posta no Instagram e no Facebook">VENDIDO!</button><button type="button" id="excluir-anuncio" class="botao-excluir" title="Apaga este anúncio do site e do sistema (para quando o carro não foi vendido)">Excluir anúncio</button></div>' : ''}<div class="alternar-previa" role="group" aria-label="Visualização"><button type="button" id="aba-editar" aria-pressed="true">Preencher</button><button type="button" id="aba-previa" class="secundario" aria-pressed="false">Ver prévia</button></div></div>
+      <div class="compositor-topo"><div class="compositor-voltar"><button type="button" id="fechar-editor" class="secundario" aria-label="Voltar aos anúncios">←</button><a href="/" target="_blank" rel="noopener">Corrêa Veículos ↗</a></div><div class="compositor-titulo"><div><p class="suave pequeno">${p.veiculo_id ? 'Do estoque da loja' : 'Anúncio independente'}</p><h1>Veículo à venda</h1></div><button type="button" id="salvar-rascunho" class="secundario">${p.visivel || p.situacao === 'vendido' ? 'Salvar alterações' : 'Salvar rascunho'}</button></div>${p.id && p.situacao !== 'vendido' ? '<div class="topo-acoes-anuncio"><button type="button" id="vendido-topo" class="botao-vendido" title="Coloca o selo na capa, deixa só essa foto no site por 15 dias e posta no Instagram e no Facebook">VENDIDO!</button><button type="button" id="excluir-anuncio" class="botao-excluir" title="Apaga este anúncio do site e do sistema (para quando o carro não foi vendido)">Excluir anúncio</button></div>' : ''}${botaoKit(p)}<div class="alternar-previa" role="group" aria-label="Visualização"><button type="button" id="aba-editar" aria-pressed="true">Preencher</button><button type="button" id="aba-previa" class="secundario" aria-pressed="false">Ver prévia</button></div></div>
       <form id="form-anuncio"><fieldset id="campos-anuncio">
         <div class="compositor-rolagem">
           ${p.situacao === 'vendido' ? `<p class="aviso-publicacao">${p.visivel ? `Vendido: aparece no site só com a foto do selo até ${esc(fimVendido(p))}. Depois o anúncio é excluído sozinho.` : 'Vendido: não aparece no site.'}</p>` : bloqueado ? '<p class="aviso-publicacao">Este carro está fora do estoque e fica oculto no site.</p>' : p.visivel ? '<p class="aviso-publicacao">Anúncio no ar. Salvar alterações atualiza o site.</p>' : ''}
@@ -147,6 +147,12 @@ function editor(p) {
   $('aba-editar').onclick = () => alternarPrevia(false);
   $('aba-previa').onclick = () => alternarPrevia(true);
   $('retirar')?.addEventListener('click', retirar);
+  $('abrir-kit')?.addEventListener('click', () => {
+    if (salvando) return;
+    if (p.situacao === 'vendido') return lembrarDeTirar(p, feitosDe(p.id), 'Este carro foi vendido.');
+    if (alterado) return aviso('Salve as alterações do anúncio antes de abrir o kit, para os textos saírem atualizados.', true);
+    abrirKit(p);
+  });
   $('excluir-anuncio')?.addEventListener('click', excluirAnuncio);
   $('marcar-vendido')?.addEventListener('click', marcarVendido);
   $('vendido-topo')?.addEventListener('click', marcarVendido);
@@ -293,7 +299,7 @@ async function prepararFoto(arquivo) {
 }
 function bloquear(ativo) {
   salvando = ativo; if ($('campos-anuncio')) $('campos-anuncio').disabled = ativo;
-  for (const id of ['salvar-rascunho', 'fechar-editor', 'vendido-topo', 'excluir-anuncio']) if ($(id)) $(id).disabled = ativo;
+  for (const id of ['salvar-rascunho', 'fechar-editor', 'vendido-topo', 'excluir-anuncio', 'abrir-kit']) if ($(id)) $(id).disabled = ativo;
   for (const id of ['novo-anuncio', 'trazer-estoque', 'abrir-config']) $(id).disabled = ativo;
   lista();
 }
@@ -345,7 +351,8 @@ async function postarRedes(id, redes) {
 
 async function gravar(situacaoDesejada) {
   if (salvando) return;
-  const redesEscolhidas = situacaoDesejada === 'publicado' && !atual.visivel ? redesMarcadas() : [];
+  const primeiraVez = situacaoDesejada === 'publicado' && !atual.visivel;
+  const redesEscolhidas = primeiraVez ? redesMarcadas() : [];
   let dados;
   try { dados = dadosForm(situacaoDesejada); } catch (e) { return aviso(e.message, true); }
   if (!dados) return;
@@ -368,10 +375,12 @@ async function gravar(situacaoDesejada) {
     // Publicou: já abre um anúncio novo em branco para o próximo carro
     if (situacaoDesejada === 'publicado' && salvo.visivel) {
       await novo();
+      if (primeiraVez) await abrirKit(salvo, redesEscolhidas.length ? 'Publicado no site. Postando no Facebook da loja e no Instagram…' : 'Publicado no site.');
       if (redesEscolhidas.length) {
         aviso(`${salvo.titulo} publicado no site. Postando nas redes…`);
         const r = await postarRedes(salvo.id, redesEscolhidas);
         aviso(`${salvo.titulo} publicado no site. ${r.texto}`, r.falhou);
+        if (kitAberto?.p.id === salvo.id) $('kit-redes').textContent = `Publicado no site. ${r.texto}`;
       } else {
         aviso(`${salvo.titulo} publicado no site. Pronto para o próximo carro.`);
       }
@@ -432,6 +441,7 @@ async function marcarVendido() {
       aviso(!r.conectado ? `${salvo.titulo} marcado como vendido. As redes não estão conectadas, então não postou.`
         : `${salvo.titulo} vendido. ` + redes.map(rede => `${NOME_REDE[rede]}: ${r[rede].ok ? 'postado ✓' : 'não postou (' + r[rede].erro + ')'}`).join(' · '), redes.some(rede => !r[rede].ok));
     } catch (e) { aviso(`${salvo.titulo} marcado como vendido, mas não postou nas redes: ${e.message}`, true); }
+    lembrarDeTirar(salvo, feitosDe(salvo.id), 'Este carro foi vendido.');
   } catch (e) { bloquear(false); $('progresso-fotos').hidden = true; aviso(e.message, true); }
 }
 async function retirar() {
@@ -439,13 +449,16 @@ async function retirar() {
   try {
     bloquear(true); const salvo = await api('POST', `/publicacoes/${atual.id}/retirar`, { revisao: atual.revisao });
     anuncios = anuncios.map(p => p.id === salvo.id ? salvo : p); alterado = false; bloquear(false); editor(salvo); aviso('Anúncio retirado do site e guardado como rascunho.');
+    lembrarDeTirar(salvo, feitosDe(salvo.id), 'O anúncio saiu do site.');
   } catch (e) { bloquear(false); aviso(e.message, true); }
 }
 async function excluirAnuncio() {
   if (salvando || !await confirmarAcao(`Excluir o anúncio ${atual.titulo || ''}? Ele sai do site e do sistema, e as fotos enviadas para este anúncio são apagadas (não dá para desfazer).${atual.veiculo_id ? ' O carro continua no estoque com as fotos dele.' : ''} Postagens já feitas no Instagram e no Facebook não são apagadas.`, 'Excluir anúncio')) return;
+  const p = atual, onde = feitosDe(p.id);
   try {
     bloquear(true); const r = await api('POST', `/publicacoes/${atual.id}/excluir`, { revisao: atual.revisao });
     anuncios = anuncios.filter(p => p.id !== r.id); alterado = false; bloquear(false); await fecharEditor(); aviso('Anúncio excluído.');
+    lembrarDeTirar(p, onde, 'O anúncio foi excluído.');
   } catch (e) { bloquear(false); aviso(e.message, true); }
 }
 async function escolherEstoque() {
@@ -459,8 +472,8 @@ async function escolherEstoque() {
 }
 async function iniciar() {
   try {
-    const [itens, config] = await Promise.all([api('GET', '/publicacoes'), api('GET', '/config')]);
-    anuncios = itens; cidadeLoja = config.cidade || 'Barra Bonita/SP'; lista();
+    const [itens, config, divulgacao] = await Promise.all([api('GET', '/publicacoes'), api('GET', '/config'), api('GET', '/divulgacao')]);
+    grupos = divulgacao.grupos; divulgados = divulgacao.feitos; anuncios = itens; cidadeLoja = config.cidade || 'Barra Bonita/SP'; lista();
     Object.entries(config).forEach(([k, v]) => { const campo = $('form-config').elements.namedItem(k); if (campo) campo.value = v; });
     const pedido = Number(new URLSearchParams(location.search).get('carro'));
     if (pedido) {
@@ -605,6 +618,155 @@ async function encerrarCelularAnuncio() {
       $('concluir-celular-anuncio').disabled = false;
     }
   } finally { encerrandoCelularAnuncio = false; }
+}
+// ---------- Kit Marketplace: a pessoa publica no próprio perfil e nos grupos; aqui ficam as fotos, os textos e o controle ----------
+let grupos = [], divulgados = {}, kitAberto = null;
+const feitosDe = id => divulgados[id] || [];
+const jaFeito = (id, destino) => feitosDe(id).some(d => d.destino === destino);
+function tagsDivulgacao(p) {
+  if (p.situacao === 'vendido') return feitosDe(p.id).length ? ' <span class="tag-anuncio falta">Tirar do Facebook</span>' : '';
+  if (!p.visivel) return '';
+  const mk = jaFeito(p.id, 'marketplace'), n = grupos.filter(g => jaFeito(p.id, 'grupo:' + g.id)).length;
+  return ` <span class="tag-anuncio ${mk ? 'no-ar' : 'falta'}">${mk ? '✓ Marketplace' : 'Falta Marketplace'}</span>` + (grupos.length ? ` <span class="tag-anuncio ${n === grupos.length ? 'no-ar' : 'falta'}">Grupos ${n} de ${grupos.length}</span>` : '');
+}
+function botaoKit(p) {
+  if (p.situacao === 'vendido') return feitosDe(p.id).length ? '<button type="button" id="abrir-kit" class="secundario botao-kit">Tirar do Marketplace e dos grupos</button>' : '';
+  return p.id && p.visivel ? '<button type="button" id="abrir-kit" class="secundario botao-kit">Kit Marketplace e grupos</button>' : '';
+}
+async function copiarTexto(texto) {
+  try { await navigator.clipboard.writeText(texto); return true; } catch {}
+  const a = document.createElement('textarea'); a.value = texto; ($('dialog-kit').open ? $('dialog-kit') : document.body).append(a); a.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch {} a.remove(); return ok;
+}
+function recadoKit(texto, erro = false) { const r = $('kit-recado'); if (!r) return; r.textContent = texto; r.hidden = false; r.classList.toggle('erro', erro); }
+async function abrirKit(p, situacaoRedes = '') {
+  let textos;
+  try { textos = await api('GET', `/publicacoes/${p.id}/kit`); } catch (e) { return aviso(e.message, true); }
+  const partes = separarModelo(p), dialog = $('dialog-kit');
+  const campos = [['Tipo de veículo', p.tipo_veiculo], ['Ano', p.ano_mod || p.ano_fab], ['Fabricante', partes.fabricante], ['Modelo', [partes.modelo, p.versao].filter(Boolean).join(' ')], ['Quilometragem', p.km], ['Preço', p.preco === null ? null : String(p.preco / 100).replace('.', ',')], ['Cor', p.cor], ['Combustível', p.combustivel], ['Câmbio', p.cambio], ['Descrição', textos.marketplace]].filter(([, v]) => v !== null && v !== undefined && v !== '');
+  const faltam = [p.km === null && 'quilometragem', p.preco === null && 'preço', !(p.ano_mod || p.ano_fab) && 'ano'].filter(Boolean);
+  kitAberto = { p, textos, campos, arquivos: null };
+  dialog.innerHTML = `<div class="kit-topo"><div><h2 id="titulo-kit">Kit Marketplace: ${esc(p.titulo)}</h2><p class="suave" id="kit-redes" role="status">${esc(situacaoRedes || 'Falta divulgar no seu perfil e nos seus grupos.')}</p></div><button type="button" class="secundario" id="fechar-kit">Fechar</button></div>
+    <section class="passo-kit"><h3>1. Baixe as fotos</h3>${p.fotos.length ? `<p class="suave">${p.fotos.length === 1 ? 'A foto vai' : `As ${p.fotos.length} fotos vão`} para este aparelho, na ordem do anúncio. Se o navegador pedir para baixar vários arquivos, permita.</p><div class="kit-fotos">${p.fotos.map((f, i) => `<img src="${f.url}" alt="Foto ${i + 1}" loading="lazy">`).join('')}</div><button type="button" id="baixar-kit">${p.fotos.length === 1 ? 'Baixar a foto' : `Baixar as ${p.fotos.length} fotos`}</button>` : '<p class="suave">Este anúncio ainda não tem fotos.</p>'}</section>
+    <section class="passo-kit"><h3>2. Abra o Marketplace e cole os dados</h3><p class="suave">Clique em cada dado para copiar e cole no Facebook. O que já foi copiado fica verde.${faltam.length ? ` Falta no anúncio: ${faltam.join(', ')}.` : ''}</p>
+      <p class="acoes">${temExtensao() ? '<button type="button" id="preencher-kit">Preencher no Marketplace ↗</button>' : ''}<a class="botao-link ${temExtensao() ? 'secundario' : ''}" href="https://www.facebook.com/marketplace/create/vehicle" target="_blank" rel="noopener noreferrer">${temExtensao() ? 'Abrir em branco ↗' : 'Abrir o Marketplace ↗'}</a></p>
+      ${temExtensao() ? '<p class="suave">Preencher abre o Facebook já com os dados e as fotos. Você confere e publica. Se algo faltar, copie daqui.</p>' : matchMedia('(pointer: coarse)').matches ? '' : '<p class="suave">Com a extensão Corrêa Veículos instalada no Chrome, os dados e as fotos entram sozinhos. Ela não está neste navegador.</p>'}
+      <div class="kit-campos">${campos.map(([n, v], i) => `<button type="button" class="copiar-kit ${n === 'Descrição' ? 'largo' : ''}" data-copiar="${i}"><span><small>${n}</small><b>${esc(v)}</b></span><em>Copiar</em></button>`).join('')}</div>
+      <label class="confirma-kit"><input type="checkbox" data-destino="marketplace" ${jaFeito(p.id, 'marketplace') ? 'checked' : ''}> Já publiquei no Marketplace</label></section>
+    <section class="passo-kit"><h3>3. Seus grupos</h3><p class="suave">O botão copia o texto e abre o grupo. Cole, junte as fotos e publique. Depois marque aqui.</p><div id="kit-grupos"></div>
+      <form class="novo-grupo" id="form-grupo"><input name="nome" placeholder="Nome do grupo" aria-label="Nome do grupo" required maxlength="80"><input name="link" type="url" placeholder="Link do grupo no Facebook" aria-label="Link do grupo no Facebook" required><button type="submit" class="secundario">Adicionar grupo</button></form></section>
+    <p id="kit-recado" role="status" hidden></p>`;
+  gruposKit();
+  $('fechar-kit').onclick = () => dialog.close();
+  dialog.onclose = () => { kitAberto = null; };
+  $('baixar-kit')?.addEventListener('click', baixarFotosKit);
+  $('preencher-kit')?.addEventListener('click', preencherMarketplace);
+  dialog.querySelector('.kit-campos').onclick = async e => {
+    const b = e.target.closest('[data-copiar]'); if (!b) return;
+    if (!await copiarTexto(String(campos[b.dataset.copiar][1]))) return recadoKit('Não consegui copiar. Selecione o texto e copie à mão.', true);
+    b.classList.add('ok'); b.querySelector('em').textContent = 'Copiado';
+  };
+  dialog.onchange = async e => {
+    const destino = e.target.dataset.destino; if (!destino) return;
+    const feito = e.target.checked; e.target.disabled = true;
+    try { await marcarDivulgacao(p.id, destino, feito); recadoKit(feito ? 'Anotado.' : 'Desmarcado.'); }
+    catch (falha) { e.target.checked = !feito; recadoKit(falha.message, true); }
+    e.target.disabled = false;
+  };
+  $('kit-grupos').onclick = async e => {
+    const { abrirGrupo, removerGrupo } = e.target.dataset;
+    if (abrirGrupo) {
+      const g = grupos.find(x => x.id === Number(abrirGrupo)), ok = await copiarTexto(textos.grupo);
+      recadoKit(ok ? `Texto copiado. É só colar em ${g.nome}.` : 'Não consegui copiar o texto.', !ok);
+      if (ok) window.open(g.link, '_blank', 'noopener,noreferrer');
+    }
+    if (removerGrupo) {
+      const g = grupos.find(x => x.id === Number(removerGrupo));
+      if (!await confirmarAcao(`Tirar ${g.nome} da sua lista de grupos? Vale para todos os carros. Nada é apagado no Facebook.`, 'Remover grupo')) return;
+      try { grupos = await api('DELETE', '/grupos-facebook/' + g.id); gruposKit(); lista(); } catch (falha) { recadoKit(falha.message, true); }
+    }
+  };
+  $('form-grupo').onsubmit = async e => {
+    e.preventDefault(); const f = e.target, botao = f.querySelector('button'); botao.disabled = true;
+    try { grupos = await api('POST', '/grupos-facebook', { nome: f.elements.nome.value, link: f.elements.link.value }); f.reset(); gruposKit(); lista(); recadoKit('Grupo adicionado. Ele aparece no kit de todos os carros.'); }
+    catch (falha) { recadoKit(falha.message, true); }
+    botao.disabled = false;
+  };
+  dialog.showModal(); dialog.scrollTop = 0;
+}
+function gruposKit() {
+  const id = kitAberto.p.id;
+  $('kit-grupos').innerHTML = grupos.map(g => `<div class="grupo-kit"><label><input type="checkbox" data-destino="grupo:${g.id}" ${jaFeito(id, 'grupo:' + g.id) ? 'checked' : ''}><span>${esc(g.nome)}</span></label><button type="button" data-abrir-grupo="${g.id}">Copiar texto e abrir ↗</button><button type="button" class="secundario" data-remover-grupo="${g.id}">Remover</button></div>`).join('') || '<p class="suave">Nenhum grupo ainda. Adicione o primeiro abaixo.</p>';
+}
+async function marcarDivulgacao(id, destino, feito) {
+  divulgados[id] = await api('PUT', `/publicacoes/${id}/divulgacao`, { destino, feito }); lista();
+}
+async function prepararFotosKit(kit, progresso) {
+  if (kit.arquivos) return;
+  const base = normal(kit.p.titulo).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'carro', arquivos = [];
+  for (const [i, f] of kit.p.fotos.entries()) {
+    progresso(`Preparando ${i + 1} de ${kit.p.fotos.length}…`);
+    const r = await fetch(f.url); if (!r.ok) throw new Error(`Não foi possível baixar a foto ${i + 1}. Tente de novo.`);
+    const b = await r.blob(), ext = { 'image/png': 'png', 'image/webp': 'webp' }[b.type] || 'jpg';
+    arquivos.push(new File([b], `${base}-${String(i + 1).padStart(2, '0')}.${ext}`, { type: b.type }));
+  }
+  kit.arquivos = arquivos;
+}
+// A extensão do Chrome (pasta extensao-marketplace) preenche o formulário; publicar continua sendo com a pessoa
+function temExtensao() { return Boolean(document.documentElement.dataset.extensaoMarketplace); }
+async function preencherMarketplace() {
+  const kit = kitAberto, botao = $('preencher-kit'), rotulo = botao.textContent, p = kit.p, partes = separarModelo(p);
+  botao.disabled = true;
+  try {
+    await prepararFotosKit(kit, t => { botao.textContent = t; });
+    botao.textContent = 'Abrindo o Facebook…';
+    const pedido = crypto.randomUUID();
+    const dados = { titulo: p.titulo, tipo: p.tipo_veiculo, ano: p.ano_mod || p.ano_fab, fabricante: partes.fabricante, modelo: [partes.modelo, p.versao].filter(Boolean).join(' '), km: p.km, preco: p.preco === null ? null : Math.round(p.preco / 100), cor: p.cor, combustivel: p.combustivel, cambio: p.cambio, descricao: kit.textos.marketplace };
+    await new Promise((ok, falha) => {
+      const fim = erro => { clearTimeout(prazo); removeEventListener('message', ouvir); erro ? falha(new Error(erro)) : ok(); };
+      const ouvir = e => { if (e.source === window && e.origin === location.origin && e.data?.tipo === 'correa-kit-resposta' && e.data.pedido === pedido) fim(e.data.erro); };
+      const prazo = setTimeout(() => fim('A extensão não respondeu. Recarregue esta página (F5) e tente de novo.'), 60000);
+      addEventListener('message', ouvir);
+      postMessage({ tipo: 'correa-kit-preencher', pedido, dados, fotos: kit.arquivos.slice(0, 20) }, location.origin);
+    });
+    if (kitAberto === kit) recadoKit('Facebook aberto em outra aba. Confira, publique lá e depois marque aqui.');
+  } catch (e) { if (kitAberto === kit) recadoKit(e.message, true); }
+  if (kitAberto === kit) { botao.disabled = false; botao.textContent = rotulo; }
+}
+// No celular abre a tela de compartilhar (salvar na galeria); no computador baixa uma a uma
+async function baixarFotosKit() {
+  const kit = kitAberto, botao = $('baixar-kit'), rotulo = botao.textContent;
+  botao.disabled = true;
+  try {
+    await prepararFotosKit(kit, t => { botao.textContent = t; });
+    if (kitAberto !== kit) return;
+    if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: kit.arquivos })) {
+      try { await navigator.share({ files: kit.arquivos }); recadoKit('Pronto. Confira se as fotos foram salvas na galeria.'); }
+      catch (e) { if (e.name === 'NotAllowedError') { botao.textContent = 'Fotos prontas: toque para salvar'; botao.disabled = false; return; } if (e.name !== 'AbortError') throw e; }
+    } else {
+      for (const a of kit.arquivos) {
+        const url = URL.createObjectURL(a), l = document.createElement('a'); l.href = url; l.download = a.name; $('dialog-kit').append(l); l.click(); l.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 60000); await new Promise(r => setTimeout(r, 250));
+      }
+      recadoKit(`${kit.arquivos.length} foto(s) enviadas para a pasta Downloads.`);
+    }
+  } catch (e) { if (kitAberto === kit) recadoKit(e.message, true); }
+  if (kitAberto === kit) { botao.disabled = false; botao.textContent = rotulo.startsWith('Fotos prontas') ? 'Baixar de novo' : rotulo; }
+}
+// Vendeu, retirou ou excluiu: lembra onde o anúncio ainda está no perfil da pessoa
+function lembrarDeTirar(p, onde, motivo) {
+  if (!onde.length) return;
+  const dialog = $('dialog-tirar');
+  dialog.innerHTML = `<h2 id="titulo-tirar">Falta tirar do seu Facebook</h2><p>${esc(motivo)} O carro ${esc(p.titulo)} ainda está anunciado em:</p><ul>${onde.map(d => `<li><a href="${esc(d.link)}" target="_blank" rel="noopener noreferrer">${esc(d.nome)} ↗</a></li>`).join('')}</ul><p id="erro-tirar" class="erro" role="alert" hidden></p><div class="acoes-form"><button type="button" class="secundario" id="depois-tirar">Fazer depois</button><button type="button" id="ja-tirei">Já tirei de todos</button></div>`;
+  $('depois-tirar').onclick = () => dialog.close();
+  $('ja-tirei').onclick = async () => {
+    $('ja-tirei').disabled = true;
+    try {
+      if (anuncios.some(x => x.id === p.id)) for (const d of onde) await marcarDivulgacao(p.id, d.destino, false);
+      dialog.close(); if (atual?.id === p.id && !alterado) editor(anuncios.find(x => x.id === p.id));
+    } catch (e) { $('erro-tirar').textContent = e.message; $('erro-tirar').hidden = false; $('ja-tirei').disabled = false; }
+  };
+  dialog.showModal();
 }
 window.addEventListener('beforeunload', e => { if (alterado || salvando) { e.preventDefault(); e.returnValue = ''; } });
 iniciar();

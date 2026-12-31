@@ -23,6 +23,7 @@ const nfseServico = require('./nfse-servico');
 const nfeDireta = require('./nfe-direta');
 const avaliacoes = require('./avaliacoes');
 const aniversarios = require('./aniversarios');
+const divulgacao = require('./divulgacao');
 
 const PORTA = Number(process.env.PORT) || 3000;
 const PUBLICO = path.join(__dirname, 'public');
@@ -154,6 +155,12 @@ rota('POST', '/api/site/publicacoes/:id/redes', (p, q, corpo) => redesMeta.posta
 // Vendido: a tela manda a capa já com o selo; o servidor deixa só ela e apaga as outras fotos do anúncio
 rota('POST', '/api/site/publicacoes/:id/vendido', (p, q, corpo) => publicacoes.marcarVendido(p.id, corpo));
 rota('POST', '/api/site/publicacoes/:id/redes-vendido', p => redesMeta.postarVendido(p.id));
+// Kit Marketplace: textos prontos, lista de grupos e onde cada anúncio já foi divulgado
+rota('GET', '/api/site/divulgacao', () => divulgacao.resumo());
+rota('POST', '/api/site/grupos-facebook', (p, q, corpo) => divulgacao.criarGrupo(corpo));
+rota('DELETE', '/api/site/grupos-facebook/:id', p => divulgacao.removerGrupo(p.id));
+rota('GET', '/api/site/publicacoes/:id/kit', p => divulgacao.textos(p.id));
+rota('PUT', '/api/site/publicacoes/:id/divulgacao', (p, q, corpo) => divulgacao.marcar(p.id, corpo));
 rota('GET', '/api/site/estoque', () => publicacoes.estoque());
 rota('GET', '/api/site/estoque/:id', p => publicacoes.dadosEstoque(p.id));
 rota('POST', '/api/site/publicacoes/:id/celular', p => {

@@ -214,3 +214,39 @@ body.editando-anuncio { overflow: hidden; }
 .botao-excluir { flex: 1; background: #fff; color: #be302e; border: 1px solid #be302e; border-radius: 6px; padding: 11px 8px; font-weight: 700; font-size: .85rem; cursor: pointer; }
 .botao-excluir:hover { background: #fdf0f0; }
 .botao-excluir:disabled { opacity: .6; cursor: default; }
+
+/* Kit Marketplace: fotos, textos prontos e controle de onde o carro foi divulgado */
+.tag-anuncio.falta { background: #fff6dd; color: #7a5600; }
+.botao-kit { width: 100%; margin-top: 8px; }
+#dialog-kit { max-width: 760px; }
+#dialog-tirar { max-width: 540px; }
+.kit-topo { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.kit-topo h2 { margin: 0; }
+.kit-topo p { margin: 4px 0 0; }
+.passo-kit { border-top: 1px solid var(--borda); padding: 18px 0 6px; margin-top: 16px; }
+.passo-kit h3 { margin: 0 0 4px; font-size: 1.05rem; }
+.passo-kit > p { margin: 0 0 12px; }
+.kit-fotos { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 12px; }
+.kit-fotos img { height: 74px; border-radius: 6px; flex: none; }
+.kit-campos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.copiar-kit { display: flex; justify-content: space-between; align-items: center; gap: 10px; text-align: left; background: #fff; color: var(--texto); border: 1px solid var(--borda); border-radius: 8px; padding: 9px 12px; min-height: 52px; font-weight: 400; }
+.copiar-kit:hover { background: var(--azul-claro); }
+.copiar-kit small { display: block; color: var(--texto-suave); font-size: .8rem; }
+.copiar-kit b { font-weight: 600; overflow-wrap: anywhere; }
+.copiar-kit > span { flex: 1; min-width: 0; }
+.copiar-kit em { font-style: normal; font-size: .85rem; color: var(--azul); flex: none; }
+.copiar-kit.ok { border-color: var(--verde); background: var(--verde-claro); }
+.copiar-kit.ok em { color: var(--verde); }
+.copiar-kit.largo { grid-column: 1 / -1; align-items: flex-start; }
+.copiar-kit.largo b { white-space: pre-line; font-weight: 400; max-height: 150px; overflow: auto; display: block; }
+.confirma-kit { display: flex; gap: 10px; align-items: center; margin-top: 14px; font-weight: 600; cursor: pointer; }
+.confirma-kit input, .grupo-kit input { width: 20px; height: 20px; flex: none; }
+.grupo-kit { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--borda); flex-wrap: wrap; }
+.grupo-kit label { flex: 1 1 200px; display: flex; gap: 10px; align-items: center; cursor: pointer; overflow-wrap: anywhere; }
+.grupo-kit input:checked + span { color: var(--texto-suave); text-decoration: line-through; }
+.grupo-kit button { padding: 7px 12px; min-height: 0; font-size: .9rem; }
+.novo-grupo { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+.novo-grupo input { flex: 1 1 170px; min-width: 0; }
+#kit-recado { position: sticky; bottom: 0; margin: 14px 0 0; background: #1c1f24; color: #fff; padding: 10px 14px; border-radius: 8px; }
+#kit-recado.erro { background: #b42318; }
+@media (max-width: 600px) { .kit-campos { grid-template-columns: 1fr; } }

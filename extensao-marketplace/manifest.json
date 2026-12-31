@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "Corrêa Veículos: preencher Marketplace",
+  "version": "1.0.0",
+  "description": "Preenche o anúncio de veículo do Marketplace com os dados e as fotos do kit. Quem confere e publica é você.",
+  "icons": { "128": "icone.png" },
+  "action": { "default_title": "Abra o kit de um carro em Anúncios e clique em Preencher no Marketplace" },
+  "permissions": ["storage", "unlimitedStorage"],
+  "background": { "service_worker": "fundo.js" },
+  "content_scripts": [
+    { "matches": ["https://www.correaveiculosbb.com.br/anuncios.html*", "http://localhost:4322/anuncios.html*"], "js": ["loja.js"], "run_at": "document_start" },
+    { "matches": ["https://www.facebook.com/marketplace/create/vehicle*"], "js": ["preencher.js"], "run_at": "document_idle" }
+  ]
+}

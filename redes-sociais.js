@@ -29,4 +29,4 @@ function montarPublicacao(dados) {
   const link = '🌐 Veja todos os nossos carros: ' + site;
   return {texto:[titulo,descricao,valor,RODAPE.replace('{SITE}',link)].filter(Boolean).join('\n\n')};
 }
-module.exports = {montarPublicacao};
+module.exports = {montarPublicacao, SITE_PADRAO};
